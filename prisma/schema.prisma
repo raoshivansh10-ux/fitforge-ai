@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id              String           @id @default(uuid())
+  email           String           @unique
+  name            String?
+  avatarUrl       String?
+  height          Float?           // in cm
+  currentWeight   Float?           // in kg
+  goalWeight      Float?           // in kg
+  workoutGoal     String           @default("Build Muscle") // e.g. "Build Muscle", "Lose Weight", "Increase Strength", "Endurance"
+  experienceLevel String           @default("Intermediate") // e.g. "Beginner", "Intermediate", "Advanced"
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  workoutSessions WorkoutSession[]
+  nutritionLogs   NutritionLog[]
+  personalRecords PersonalRecord[]
+}
+
+model WorkoutSession {
+  id            String            @id @default(uuid())
+  userId        String
+  name          String            // e.g. "Push Day", "Leg Day", "Full Body"
+  date          DateTime          @default(now())
+  duration      Int               // duration in seconds
+  totalVolume   Float             // total weight lifted
+  notes         String?
+  
+  // Relations
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises     WorkoutExercise[]
+}
+
+model WorkoutExercise {
+  id               String       @id @default(uuid())
+  workoutSessionId String
+  exerciseId       String       // e.g. "bench-press", "squat"
+  exerciseName     String       // e.g. "Bench Press", "Squat"
+  order            Int
+  
+  // Relations
+  workoutSession   WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
+  sets             ExerciseSet[]
+}
+
+model ExerciseSet {
+  id                String          @id @default(uuid())
+  workoutExerciseId String
+  weight            Float           // in kg
+  reps              Int
+  completed         Boolean         @default(false)
+  isPR              Boolean         @default(false)
+  order             Int
+  
+  // Relations
+  workoutExercise   WorkoutExercise @relation(fields: [workoutExerciseId], references: [id], onDelete: Cascade)
+}
+
+model NutritionLog {
+  id        String   @id @default(uuid())
+  userId    String
+  date      DateTime @default(now())
+  calories  Int      @default(0)
+  protein   Int      @default(0) // in grams
+  carbs     Int      @default(0) // in grams
+  fat       Int      @default(0) // in grams
+  water     Int      @default(0) // in ml
+  
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, date])
+}
+
+model PersonalRecord {
+  id           String   @id @default(uuid())
+  userId       String
+  exerciseId   String   // e.g. "bench-press"
+  exerciseName String   // e.g. "Bench Press"
+  weight       Float    // max weight lifted
+  reps         Int      // reps completed at that weight
+  oneRepMax    Float    // calculated 1RM
+  date         DateTime @default(now())
+  
+  // Relations
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, exerciseId])
+}
